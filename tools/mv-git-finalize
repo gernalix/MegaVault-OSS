@@ -1,0 +1,91 @@
+#!/usr/bin/python3
+"""Finalize only named, maintained Git projects using the existing guarded owner.
+
+No parallel registry, task queue, scheduler or unaudited Git cleanup.
+"""
+import argparse
+import json
+import os
+import re
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from ai import git_purity
+from ai.git_purity_store import CANONICAL
+
+
+def finalize(path, names, chat_id=None, task_id=None, repository_id=None):
+    allowed, _ = git_purity.selected_projects(path)
+    by_slug = {p["slug"]: p for p in allowed}
+    requested = list(dict.fromkeys(names))
+    if task_id is not None and (len(requested)!=1 or chat_id):
+        raise ValueError("Web task mode requires one project and no chat UUID")
+    if repository_id is not None and task_id is None:
+        raise ValueError("--repository-id requires --task-id")
+    unknown = [name for name in requested if name not in by_slug]
+    if unknown:
+        raise ValueError("project not in maintained active project-scope: " + ", ".join(unknown))
+    options = {"web_task_id": task_id} if task_id is not None else {}
+    if repository_id is not None:
+        options["web_repository_id"] = repository_id
+    return git_purity.mass_apply(path, [by_slug[name] for name in requested], chat_id=chat_id, **options)
+
+
+def scoped_task_status(result, task_id, repository_id=None):
+    """Only an exact, verified task proof can attest explicit Web task mode."""
+    phases = result.get("phases", [])
+    repositories = phases[0].get("repositories", []) if len(phases) == 1 else []
+    if len(repositories) != 1 or (repository_id is not None and
+                                  repositories[0].get("repository_id") != repository_id):
+        return "BLOCKED"
+    proof = repositories[0].get("task_finalization", {})
+    if (proof.get("task_id") == task_id and proof.get("status") == "PASS_LOCAL"
+            and re.fullmatch(r"[0-9a-f]{40}", str(proof.get("head", "")))):
+        return "PASS_LOCAL"
+    return "BLOCKED"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Final Git step for projects modified in this chat; never a global scan"
+    )
+    parser.add_argument("--project", action="append", required=True, metavar="SLUG")
+    identity=parser.add_mutually_exclusive_group()
+    identity.add_argument("--chat-id", help="Real Codex chat UUID, when available")
+    identity.add_argument("--task-id", help="Exact registered, locally integrated ChatGPT Web task ID; one project only")
+    parser.add_argument("--repository-id", help="Exact registered repository in a multi-repository Web task project")
+    parser.add_argument("--db", type=Path, default=CANONICAL)
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        result = finalize(args.db, args.project,
+                          chat_id=None if args.task_id else (args.chat_id or os.environ.get("CODEX_THREAD_ID")),
+                          task_id=args.task_id,
+                          **({"repository_id": args.repository_id} if args.repository_id is not None else {}))
+    except (ValueError, OSError, sqlite3.Error, subprocess.TimeoutExpired) as error:
+        print("Git finalization: " + str(error), file=sys.stderr)
+        return 2
+    if args.task_id is not None:
+        # Keep the repository-wide status intact. Explicit task mode exits
+        # according to its own proof, not another agent's open worktree.
+        result = {**result, "exit_scope": "task",
+                  "task_status": scoped_task_status(result, args.task_id, args.repository_id)}
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+    else:
+        count = result["counts"]
+        if args.task_id is not None:
+            print(f"Finalizzazione task {args.task_id}: {result['task_status']}; "
+                  f"stato globale del progetto: {result['status']}")
+        print(f"Finalizzazione Git: {count['clean']}/{count['projects']} progetti PASS")
+        print(git_purity.render_mass(result))
+    if args.task_id is not None:
+        return 0 if result["task_status"] == "PASS_LOCAL" else 3
+    return {"PASS": 0, "PARTIAL": 4}.get(result["status"], 3)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

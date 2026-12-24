@@ -1,0 +1,11 @@
+[Unit]
+Description=MegaVault Codex prompt Telegram transport and reminders
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/op-credential --ref EXAMPLE_TELEGRAM_ENV --var TELEGRAM_ALLOWED_USER_ID -- /usr/bin/python3 %h/MegaVault/tools/prompt_sync.py
+LimitCORE=0
+TimeoutStartSec=180
+UMask=0077

@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+"""Inspect project workflows and run explicit Fedora validation commands."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from ai.local_workflow import main
+
+raise SystemExit(main())

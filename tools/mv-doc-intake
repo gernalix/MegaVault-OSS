@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Read a project document without silent truncation; mark the verified range."""
+import argparse
+import hashlib
+import pathlib
+import subprocess
+import sys
+
+LIMIT = 9000
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", help="Path relative to the project root")
+    parser.add_argument("--lines", metavar="FIRST:LAST", help="1-based inclusive range")
+    args = parser.parse_args()
+    path = pathlib.Path(args.file)
+    if path.is_absolute() or ".." in path.parts:
+        parser.error("use an in-project, repository-relative path")
+    if (path.as_posix() not in ("AGENTS.md", "README.md", "ai/GLOBAL_INDEX.md") and
+        not (path.parts[:1] == ("docs",) and path.suffix.casefold() in (".md", ".rst", ".txt"))):
+        parser.error("only AGENTS.md, README.md, the MegaVault index, or text documentation inside docs/")
+    try:
+        def git(*parts):
+            return subprocess.check_output(["git", *parts], stderr=subprocess.DEVNULL).decode().strip()
+
+        root = pathlib.Path(git("rev-parse", "--show-toplevel")).resolve(strict=True)
+        subprocess.run(["git", "-C", str(root), "--literal-pathspecs", "ls-files", "--error-unmatch", "--", path.as_posix()],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        target = root / path
+        if target.resolve(strict=True) != target or not target.is_file():
+            raise ValueError("documentation must be a regular file, not a symlink")
+        content = target.read_bytes()
+        if b"\0" in content:
+            raise ValueError("not a text file")
+        lines = content.decode("utf-8").splitlines(keepends=True)
+        if not lines:
+            raise ValueError("empty document")
+        first, last = 1, len(lines)
+        if args.lines:
+            first, last = map(int, args.lines.split(":"))
+            if not 1 <= first <= last <= len(lines):
+                raise ValueError(f"range must be inside 1:{len(lines)}")
+        selected = "".join(lines[first-1:last])
+        if len(selected.encode("utf-8")) > LIMIT:
+            raise ValueError(f"document has {len(lines)} lines; use smaller --lines FIRST:LAST ranges")
+        digest = hashlib.sha256(content).hexdigest()
+        status = "FULL" if first == 1 and last == len(lines) else "PART"
+        print(f"BEGIN {path.as_posix()} [{first}:{last}/{len(lines)}]")
+        sys.stdout.write(selected)
+        if not selected.endswith("\n"):
+            print()
+        print(f"DOCS_READ {status} {path.as_posix()} lines={first}:{last}/{len(lines)} sha256={digest}")
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        parser.exit(2, f"DOCS_NOT_READ: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()

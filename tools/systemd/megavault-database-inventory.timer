@@ -1,0 +1,13 @@
+[Unit]
+Description=Periodic bounded SQLite inventory reconciliation
+
+[Timer]
+# One wall-clock schedule survives user-manager restarts and daemon reloads
+# without creating overlapping monotonic trigger chains.
+OnCalendar=*:0/15
+RandomizedDelaySec=30s
+Persistent=true
+Unit=megavault-database-inventory.service
+
+[Install]
+WantedBy=timers.target

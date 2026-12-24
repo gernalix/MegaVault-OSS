@@ -1,0 +1,19 @@
+#!/usr/bin/python3
+"""Git purity CLI: --all plans MegaVault first; apply gates all later projects.
+
+Mass purify exit codes: 0 plan/PASS, 2 invalid request, 3 gate blocked,
+4 partial/prepared result, 5 reconciliation requires AI.
+--reconcile --task-id Pn --chat-id UUID prepares reviewed --include paths in
+the single writer's task tree and privately preserves every original.
+--keep-local PATH=REASON records explicit non-Git artifact dispositions.
+--json emits the same phase and gate evidence as text.
+"""
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from ai.git_purity import dispatch
+command=Path(sys.argv[0]).name
+if command=='mv-git':
+    if len(sys.argv)<2:raise SystemExit('command required: mv-git-sync|mv-git-overview|mv-git-purify')
+    command=sys.argv.pop(1)
+raise SystemExit(dispatch([command,*sys.argv[1:]]))

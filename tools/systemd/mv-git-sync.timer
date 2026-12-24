@@ -1,0 +1,12 @@
+[Unit]
+Description=Hourly MegaVault Git observations
+
+[Timer]
+OnCalendar=hourly
+OnStartupSec=3min
+Persistent=true
+RandomizedDelaySec=2min
+Unit=mv-git-sync.service
+
+[Install]
+WantedBy=timers.target

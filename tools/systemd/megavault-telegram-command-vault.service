@@ -1,0 +1,12 @@
+[Unit]
+Description=Prepare selected Mini App credentials from 1Password
+Wants=network-online.target
+After=network-online.target
+[Service]
+Type=oneshot
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+PrivateTmp=yes
+TimeoutStartSec=90
+ExecStart=%h/.local/bin/op-credential --ref EXAMPLE_TELEGRAM_ENV --var TELEGRAM_BOT_TOKEN --var TELEGRAM_ALLOWED_USER_ID --write-env

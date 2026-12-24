@@ -1,0 +1,13 @@
+[Unit]
+Description=MegaVault bounded SQLite inventory reconciliation
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=%h/MegaVault/megavault.sqlite
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/MegaVault
+ExecStart=/usr/bin/python3 %h/MegaVault/megavault.py database-inventory-reconcile
+TimeoutStartSec=90
+SuccessExitStatus=75
+UMask=0077

@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync CCS Pn conversation links to MegaVault
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/MegaVault/tools/ccs_pn_sync.py
+TimeoutStartSec=60
+UMask=0077

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Comandi MegaVault</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js?63"></script>
+  <script src="app.82c839687a0f.js" defer></script>
+</head>
+<body>
+  <header><h1>Comandi <small id="version" data-nv="__PROJECT_NV__">NV __PROJECT_NV__</small></h1><input id="filter" type="search" inputmode="search" autocomplete="off" placeholder="ID o nome, per esempio CMD454" aria-label="Cerca nel catalogo comandi"></header>
+  <main>
+    <p><a href="people.html">Persone e chat — associa WhatsApp, Telegram, SMS e Chat profilo</a></p>
+    <p><a href="actions.html">GitHub Actions — tutti i repository, blocchi billing e risultati locali</a></p>
+    <p>Cerca i comandi in questo pannello per ID o nome. La ricerca dei messaggi Telegram non consulta il catalogo. Aprire il pannello non esegue alcun comando.</p>
+    <section id="update" hidden role="status"><p id="update-message"></p><button id="close-update" type="button">Chiudi pannello per aggiornare</button></section>
+    <section id="session" hidden role="alert"><p>Sessione Telegram scaduta. Chiudi questo pannello e riapri Comandi dal bot per continuare.</p><button id="close-session" type="button">Chiudi e riapri dal bot</button></section>
+    <p id="state" role="status" aria-live="polite">Connessione…</p>
+    <section id="commands" aria-label="Comandi disponibili"></section>
+    <dialog id="form"><form><h2 id="form-title"></h2><div id="fields"></div><p id="risk" class="risk" hidden></p><div class="actions"><button id="cancel" type="button">Annulla</button><button id="run" type="submit">Esegui</button></div></form></dialog>
+    <section id="result" hidden aria-live="polite"><h2 id="result-title"></h2><p id="result-message"></p><details><summary>Dettagli / terminale</summary><pre id="terminal" tabindex="0"></pre><button id="copy" type="button">Copia</button></details></section>
+  </main>
+</body>
+</html>

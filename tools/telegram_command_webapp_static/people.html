@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark"><title>Persone e chat</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="people.css">
+  <script src="https://telegram.org/js/telegram-web-app.js?63"></script><script src="people.js" defer></script>
+</head>
+<body>
+  <header><h1>Persone e chat <small>NV __PROJECT_NV__</small></h1></header>
+  <main>
+    <p><a href="index.html">← Comandi</a></p>
+    <p>Sei tu a indicare quali chat appartengono alla stessa persona. Nessun collegamento viene dedotto dai nomi. Puoi sempre scollegare e correggere le associazioni.</p>
+    <p id="state" role="status" aria-live="polite">Apri questa pagina dalla mini app Telegram.</p>
+    <div id="sources"></div><button id="refresh" type="button">Aggiorna dagli archivi</button>
+    <p>Telegram acquisisce le chat associate a una persona e quelle già archiviate, a cicli periodici. SMS/MMS si aggiornano quando il Pixel è raggiungibile. Le conversazioni di gruppo restano separate dalle persone.</p>
+    <section class="group" aria-label="Associa le chat">
+      <h2>1. Seleziona le chat</h2>
+      <input id="search" type="search" placeholder="Cerca un nome o una piattaforma" aria-label="Cerca chat">
+      <label><input id="unlinked" type="checkbox" checked> Solo chat da associare</label>
+      <p id="selection" aria-live="polite"></p><div id="chats"></div>
+      <h2>2. Scegli la persona</h2>
+      <label>Persona esistente <select id="person"><option value="">Scegli…</option></select></label>
+      <p>oppure</p><label>Nuova persona <input id="name" type="text" maxlength="100" placeholder="Nome con cui vuoi riconoscerla"></label>
+      <div class="actions"><button id="assign" type="button">Associa le chat selezionate</button><button id="detach" type="button">Scollega le chat selezionate</button></div>
+    </section>
+    <section class="group"><h2>Cronologia per persona</h2>
+      <label>Persona <select id="history-person"><option value="">Scegli…</option></select></label>
+      <p>Messaggi più recenti per primi. La copertura dipende dagli archivi originali; date sconosciute in fondo. Gli allegati indicati possono essere solo metadati.</p>
+      <div id="history"></div><button id="more" type="button" hidden>Carica altri messaggi</button>
+    </section>
+    <dialog id="confirm"><form><h2>Conferma collegamenti</h2><p id="preview"></p><div id="preview-chats"></div>
+      <div class="actions"><button id="cancel" type="button">Annulla</button><button id="save" type="submit">Conferma</button></div>
+    </form></dialog>
+  </main>
+</body>
+</html>

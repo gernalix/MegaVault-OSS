@@ -1,0 +1,22 @@
+[Unit]
+Description=MegaVault authenticated Telegram command Mini App
+After=network-online.target
+Wants=network-online.target
+Requires=megavault-telegram-command-vault.service
+After=megavault-telegram-command-vault.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/MegaVault
+ExecStart=/usr/bin/python3 %h/MegaVault/tools/telegram_command_webapp.py --bind 127.0.0.1 --port 8766
+Environment=PYTHONDONTWRITEBYTECODE=1
+LoadCredential=telegram.env:%t/example-credentials/EXAMPLE_TELEGRAM_ENV--8ce45a1bafbc.env
+LimitCORE=0
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

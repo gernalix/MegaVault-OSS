@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch CCS SQLite updates for Pn link reconciliation
+
+[Path]
+PathChanged=%h/.local/state/example-switcher/pn-links-changed
+Unit=megavault-ccs-pn-sync.service
+
+[Install]
+WantedBy=default.target

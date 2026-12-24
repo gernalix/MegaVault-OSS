@@ -1,0 +1,10 @@
+[Unit]
+Description=MegaVault bounded Git observation reconciliation
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/MegaVault/tools/git_purity_cycle.py
+TimeoutStartSec=20min
+UMask=0077
+SuccessExitStatus=75

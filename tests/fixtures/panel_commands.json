@@ -1,0 +1,70 @@
+{
+  "commands": [
+    {
+      "argv": [],
+      "description": "Synthetic test of an inert local command.",
+      "entrypoint": "/usr/bin/true",
+      "host_scope": "fedora",
+      "idempotency": "read_only",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "key": "telegram_panel_acceptance_pass",
+      "prerequisites": [
+        "Fedora coreutils true executable"
+      ],
+      "risk": "low",
+      "state": "enabled",
+      "timeout_seconds": 5,
+      "working_directory": "."
+    },
+    {
+      "argv": [],
+      "description": "Synthetic test of an inert local command.",
+      "entrypoint": "/usr/bin/false",
+      "host_scope": "fedora",
+      "idempotency": "read_only",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "key": "telegram_panel_acceptance_fail",
+      "prerequisites": [
+        "Fedora coreutils false executable"
+      ],
+      "risk": "low",
+      "state": "enabled",
+      "timeout_seconds": 5,
+      "working_directory": "."
+    },
+    {
+      "argv": [],
+      "description": "Synthetic test of an inert local command.",
+      "entrypoint": "/usr/bin/nonexistent-fixture-command",
+      "host_scope": "fedora",
+      "idempotency": "read_only",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "key": "telegram_panel_acceptance_blocked",
+      "prerequisites": [
+        "Diagnostic entrypoint intentionally absent"
+      ],
+      "risk": "low",
+      "state": "enabled",
+      "timeout_seconds": 5,
+      "working_directory": "."
+    }
+  ],
+  "contract_version": "megavault.command/v1",
+  "owner": "fixture",
+  "project_id": 1
+}
