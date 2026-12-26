@@ -148,6 +148,12 @@ class DatabaseInventoryTests(unittest.TestCase):
     def git(self, *args: str, cwd: Path | None = None) -> None:
         subprocess.run(["git", *args], cwd=cwd, check=True, stdout=subprocess.DEVNULL)
 
+    def test_timestamped_download_is_historical(self):
+        name = "registry-2026-01-02-1530.db"
+        self.assertEqual(database_inventory.classify(f"Downloads/{name}"), "historical")
+        self.assertEqual(database_inventory.classify("Downloads/registry.db"), "derived")
+        self.assertEqual(database_inventory.classify(f"data/{name}"), "derived")
+
     def test_signature_detection_ignores_extension(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
