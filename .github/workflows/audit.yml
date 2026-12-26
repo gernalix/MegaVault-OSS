@@ -43,10 +43,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Installa gli strumenti con verifica SHA-256
+        id: tools
         run: |
           python3.12 -m venv "$RUNNER_TEMP/audit"
           "$RUNNER_TEMP/audit/bin/pip" install --only-binary=:all: --require-hashes -r .github/ci/audit.txt
@@ -60,10 +62,12 @@ jobs:
           "$RUNNER_TEMP/actionlint"
           "$RUNNER_TEMP/audit/bin/zizmor" --offline .github/workflows
       - name: Controlla Python e gli script eseguibili senza estensione
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: |
           "$RUNNER_TEMP/audit/bin/ruff" check --isolated --no-cache --target-version py312 \
             --select E9,F63,F7,F82 . tools/git-trace tools/mv-*
       - name: Controlla JavaScript
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         run: |
           for script in tools/telegram_command_webapp_static/*.js; do
             node --check "$script"
