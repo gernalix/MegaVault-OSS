@@ -37,7 +37,7 @@ verso `main` e manualmente da **Actions → Run workflow**.
 
 | Workflow | Verifiche |
 | --- | --- |
-| [CI](https://github.com/gernalix/MegaVault-OSS/actions/workflows/ci.yml) | Esegue `check_release.py --suite all`, compila due volte il lettore Android con SDK 36, confronta i JAR e verifica il DEX. Prova anche l'interfaccia mobile in Chrome con un server locale e Telegram simulato. |
+| [CI](https://github.com/gernalix/MegaVault-OSS/actions/workflows/ci.yml) | Esegue in parallelo le suite `smoke`, `core`, `writer` e `adb` di `check_release.py`. Compila due volte il lettore Android con SDK 36, confronta i JAR e verifica il DEX. Prova l'interfaccia mobile in Chrome con un server locale e Telegram simulato. |
 | [Audit](https://github.com/gernalix/MegaVault-OSS/actions/workflows/audit.yml) | Cerca segreti nella cronologia del commit con Gitleaks e oscura i valori nei log. Controlla i workflow con actionlint e zizmor, Python con Ruff e JavaScript con Node.js. |
 
 I job sono limitati a questo repository pubblico e ai runner standard
