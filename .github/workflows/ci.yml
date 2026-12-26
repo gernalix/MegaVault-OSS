@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'ci/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    name: CLI, SQLite, Git writer e ADB
+    if: &public_repo >-
+      github.repository_id == '1509651977' &&
+      github.repository == 'gernalix/MegaVault-OSS' &&
+      github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verifica gli strumenti del runner
+        run: |
+          python3.12 --version
+          git --version
+          node --version
+      - name: Controlla l'indice e prova tutte le suite in isolamento
+        run: python3.12 -B tools/check_release.py --suite all
+
+  android:
+    name: Build riproducibile del lettore Android
+    if: *public_repo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - *checkout
+      - name: Compila due volte con Android SDK 36 senza collegare dispositivi
+        run: |
+          for pass in 1 2; do
+            python3.12 -B tools/build_chat_phone_reader.py \
+              --sdk "$ANDROID_HOME" --output "$RUNNER_TEMP/reader-$pass.jar"
+          done
+      - name: Confronta i JAR e verifica il bytecode DEX
+        run: |
+          cmp "$RUNNER_TEMP/reader-1.jar" "$RUNNER_TEMP/reader-2.jar"
+          unzip -p "$RUNNER_TEMP/reader-1.jar" classes.dex > "$RUNNER_TEMP/classes.dex"
+          "$ANDROID_HOME/build-tools/36.0.0/dexdump" -f "$RUNNER_TEMP/classes.dex" > /dev/null
+
+  web:
+    name: Interfaccia mobile con dati sintetici
+    if: *public_repo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - *checkout
+      - name: Installa Playwright in un ambiente temporaneo
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/web"
+          "$RUNNER_TEMP/web/bin/pip" install --only-binary=:all: --require-hashes -r .github/ci/web.txt
+      - name: Prova associazioni, cronologia e autorizzazioni con Chrome locale
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
+        run: |
+          export HOME="$RUNNER_TEMP/web-home"
+          mkdir -m 700 "$HOME"
+          "$RUNNER_TEMP/web/bin/python" -B tools/qa_chat_people_ui.py

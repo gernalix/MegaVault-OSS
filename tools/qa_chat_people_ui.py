@@ -1,6 +1,6 @@
 from contextlib import closing
 from pathlib import Path
-import fcntl,hashlib,hmac,json,sys,tempfile,threading,time
+import fcntl,hashlib,hmac,json,os,sys,tempfile,threading,time
 from urllib.parse import urlencode
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from ai import chat_people as cp
@@ -23,8 +23,11 @@ with tempfile.TemporaryDirectory() as tmp:
  port=server.server_address[1];server.public_origin=f'http://127.0.0.1:{port}'
  thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
  with sync_playwright() as p:
-  browser=p.chromium.launch(headless=True)
+  browser=p.chromium.launch(headless=True,channel=os.getenv('PLAYWRIGHT_CHANNEL'))
   context=browser.new_context(viewport={'width':390,'height':844})
+  # Only the loopback server and the in-memory Telegram stub are part of this test.
+  context.route('**/*',lambda route:route.abort())
+  context.route(server.public_origin+'/**',lambda route:route.continue_())
   context.route('https://telegram.org/js/**',lambda route:route.fulfill(content_type='text/javascript',body='window.Telegram={WebApp:{initData:'+json.dumps(urlencode(values))+',ready(){},expand(){}}};'))
   page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(server.public_origin+'/people.html')

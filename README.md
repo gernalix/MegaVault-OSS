@@ -30,6 +30,23 @@ Puoi eseguire separatamente le verifiche della CLI e delle librerie con
 `--suite core`, quelle del writer Git con `--suite writer` e quelle dei
 controlli Android con `--suite adb`.
 
+## Verifiche su GitHub
+
+I workflow partono sui push a `main` e ai rami `ci/**`, sulle pull request
+verso `main` e manualmente da **Actions → Run workflow**.
+
+| Workflow | Verifiche |
+| --- | --- |
+| [CI](https://github.com/gernalix/MegaVault-OSS/actions/workflows/ci.yml) | Esegue `check_release.py --suite all`, compila due volte il lettore Android con SDK 36, confronta i JAR e verifica il DEX. Prova anche l'interfaccia mobile in Chrome con un server locale e Telegram simulato. |
+| [Audit](https://github.com/gernalix/MegaVault-OSS/actions/workflows/audit.yml) | Cerca segreti nella cronologia del commit con Gitleaks e oscura i valori nei log. Controlla i workflow con actionlint e zizmor, Python con Ruff e JavaScript con Node.js. |
+
+I job sono limitati a questo repository pubblico e ai runner standard
+`ubuntu-24.04` di GitHub. Usano permessi di sola lettura e dati sintetici.
+Non richiedono segreti, non contattano dispositivi e non pubblicano artefatti.
+Le dipendenze Python della CI sono fissate per versione e SHA-256 in
+[`.github/ci/`](.github/ci/). La verifica del lettore su un telefono reale
+resta separata.
+
 ## Componenti
 
 | Percorso | Funzione |

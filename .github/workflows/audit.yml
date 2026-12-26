@@ -1,0 +1,70 @@
+name: Audit
+
+on:
+  push:
+    branches: [main, 'ci/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  history:
+    name: Segreti nella cronologia del commit
+    if: &public_repo >-
+      github.repository_id == '1509651977' &&
+      github.repository == 'gernalix/MegaVault-OSS' &&
+      github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verifica Gitleaks e analizza la storia raggiungibile da HEAD
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 -o gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks git --log-opts='--full-history HEAD' --no-banner --redact=100 "$GITHUB_WORKSPACE"
+
+  static:
+    name: Workflow, Python e JavaScript
+    if: *public_repo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Installa gli strumenti con verifica SHA-256
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/audit"
+          "$RUNNER_TEMP/audit/bin/pip" install --only-binary=:all: --require-hashes -r .github/ci/audit.txt
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 -o actionlint.tar.gz \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz' | sha256sum --check
+          tar -xzf actionlint.tar.gz actionlint
+      - name: Controlla sintassi, shell e sicurezza dei workflow
+        run: |
+          "$RUNNER_TEMP/actionlint"
+          "$RUNNER_TEMP/audit/bin/zizmor" --offline .github/workflows
+      - name: Controlla Python e gli script eseguibili senza estensione
+        run: |
+          "$RUNNER_TEMP/audit/bin/ruff" check --isolated --no-cache --target-version py312 \
+            --select E9,F63,F7,F82 . tools/git-trace tools/mv-*
+      - name: Controlla JavaScript
+        run: |
+          for script in tools/telegram_command_webapp_static/*.js; do
+            node --check "$script"
+          done
